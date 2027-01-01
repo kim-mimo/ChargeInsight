@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}电池实时监测分析 · 充电桩运营平台{% endblock %}
+{% block breadcrumb %}电池实时监测分析{% endblock %}
+{% block data_scope %}全周期 · 历史采样数据{% endblock %}
+{% block data_source %}charger_ads.ads_battery_monitor{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/battery_monitor.css') }}">
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/battery_monitor.js') }}" defer></script>
+{% endblock %}
+
+{% block subnav %}
+<nav class="subnav" id="module-subnav" aria-label="电池实时监测分析二级导航">
+    <div class="subnav-inner">
+        <div class="subnav-tabs">
+            <a class="subnav-link is-active" href="#battery-overview" data-subnav-target="battery-overview" aria-current="location">监测总览</a>
+            <a class="subnav-link" href="#battery-heatmap-section" data-subnav-target="battery-heatmap-section">24小时工况</a>
+            <a class="subnav-link" href="#battery-trend-section" data-subnav-target="battery-trend-section">趋势与异常</a>
+            <a class="subnav-link" href="#battery-records-section" data-subnav-target="battery-records-section">会话明细</a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="battery-page">
+    <div class="page-heading" id="battery-overview">
+        <div>
+            <h1>电池实时监测分析</h1>
+            <p class="page-description">以“会话 × 小时”为单位查看电池工况、定位异常会话并判断异常类型；当前展示历史采样数据，并非秒级实时流。</p>
+        </div>
+        <div class="page-heading-meta">
+            <span class="heading-badge">电池监测</span>
+            <span class="heading-note" id="battery-heading-note">正在加载...</span>
+        </div>
+    </div>
+
+    <div class="battery-load-error" id="battery-load-error" role="alert" hidden></div>
+
+    <section class="battery-filter-panel" aria-label="电池监测筛选">
+        <div class="battery-filter-row">
+            <label class="battery-filter-field">
+                <span>开始日期</span>
+                <input type="date" id="battery-start-date" disabled>
+            </label>
+            <span class="battery-date-sep" aria-hidden="true">至</span>
+            <label class="battery-filter-field">
+                <span>结束日期</span>
+                <input type="date" id="battery-end-date" disabled>
+            </label>
+            <div class="battery-filter-group">
+                <span class="battery-filter-label">会话状态</span>
+                <div class="battery-segmented" id="battery-status-filter" role="group" aria-label="会话状态筛选">
+                    <button type="button" class="battery-seg-btn is-active" data-status="" aria-pressed="true" disabled>全部</button>
+                    <button type="button" class="battery-seg-btn" data-status="abnormal" aria-pressed="false" disabled>仅异常</button>
+                    <button type="button" class="battery-seg-btn" data-status="normal" aria-pressed="false" disabled>仅正常</button>
+                </div>
+            </div>
+            <label class="battery-filter-field battery-reason-field">
+                <span>异常原因</span>
+                <select id="battery-reason-filter" aria-label="异常原因筛选" disabled>
+                    <option value="">全部原因</option>
+                    <option value="压差偏高">压差偏高</option>
+                    <option value="温差偏高">温差偏高</option>
+                    <option value="压差偏高、温差偏高">压差与温差同时偏高</option>
+                    <option value="过温">过温</option>
+                </select>
+            </label>
+            <button type="button" class="battery-reset-btn" id="battery-reset" disabled>重置筛选</button>
+        </div>
+        <div class="battery-scope-summary scope-meta-line" id="battery-scope-summary" role="status" aria-live="polite">
+            <span id="battery-scope-range">当前范围：正在加载...</span>
+            <span id="battery-scope-scale">规模参考：--</span>
+        </div>
+    </section>
+
+    <section class="kpi-grid kpi-grid--six battery-kpi-grid" aria-label="电池监测核心 KPI">
+        <article class="kpi-card" title="当前范围内有小时记录的会话数，按 session_id 去重">
+            <span class="kpi-label">监测会话数</span>
+            <div><strong class="kpi-value" id="kpi-battery-sessions">--</strong><span class="kpi-unit">个</span></div>
+        </article>
+        <article class="kpi-card" title="当前范围内被 ADS 标记为异常会话的去重数量">
+            <span class="kpi-label">异常会话数</span>
+            <div><strong class="kpi-value" id="kpi-battery-abnormal-sessions">--</strong><span class="kpi-unit">个</span></div>
+        </article>
+        <article class="kpi-card" title="异常会话数 ÷ 监测会话数">
+            <span class="kpi-label">异常会话率</span>
+            <div><strong class="kpi-value" id="kpi-battery-abnormal-rate">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+        <article class="kpi-card" title="当前范围内 is_hour_abnormal=1 的小时记录行数；与异常会话数不是同一粒度">
+            <span class="kpi-label">异常小时记录数</span>
+            <div><strong class="kpi-value" id="kpi-battery-abnormal-hours">--</strong><span class="kpi-unit">条</span></div>
+        </article>
+        <article class="kpi-card" title="当前范围内各小时记录 hour_avg_soc 的算术平均">
+            <span class="kpi-label">平均 SOC</span>
+            <div><strong class="kpi-value" id="kpi-battery-avg-soc">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+        <article class="kpi-card" title="当前范围内会话最高温度 session_temp_max 的最大值">
+            <span class="kpi-label">最高监测温度</span>
+            <div><strong class="kpi-value" id="kpi-battery-max-temp">--</strong><span class="kpi-unit">℃</span></div>
+        </article>
+    </section>
+
+    <div class="battery-method-note" role="note" aria-label="电池监测数据口径与限制">
+        <strong>数据口径与限制</strong>
+        <ul>
+            <li>当前页面展示历史采样数据，一条记录对应一个会话在一个日期的某个小时，不是秒级实时流；会话数与小时记录数是不同粒度，不能相加或混算。</li>
+            <li>异常判断以 ADS 预计算的 <code>is_session_abnormal</code>、<code>is_hour_abnormal</code> 标记为准，前端不重新计算阈值；阈值来自当前样本 P99，并非设备安全标准，“异常”不等同于“故障”或“安全事故”。</li>
+            <li>小时级表没有绝对最高温度字段，过温只按会话级判定，不会复制到小时记录；该表不含站点、设施类型字段，本页不与地图或设施页联动。</li>
+        </ul>
+    </div>
+
+    <section class="panel battery-heatmap-panel" id="battery-heatmap-section" aria-labelledby="battery-heatmap-heading">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 id="battery-heatmap-heading">24小时工况热力图</h2>
+                <p class="panel-subtitle" id="battery-heatmap-subtitle">行表示周一至周日，列表示 0–23 时；颜色表示当前指标，点击格子定位下方包含该星期和小时的会话。</p>
+            </div>
+            <div class="metric-switch" id="battery-heatmap-metric" role="group" aria-label="热力图工况指标">
+                <button type="button" class="metric-btn active" data-heatmap-metric="abnormal" aria-pressed="true" disabled>异常小时数</button>
+                <button type="button" class="metric-btn" data-heatmap-metric="temp" aria-pressed="false" disabled>平均温差</button>
+                <button type="button" class="metric-btn" data-heatmap-metric="voltage" aria-pressed="false" disabled>平均压差</button>
+            </div>
+        </div>
+        <div class="chart battery-heatmap-chart" id="battery-heatmap-chart" role="img" aria-label="周一至周日的0至23时电池工况热力图"></div>
+        <p class="panel-footnote" id="battery-heatmap-footnote">颜色越深表示当前指标越大；样本小时记录数为该星期与小时交叉下的全部小时记录数。平均温差、平均压差按小时记录等权平均；点击格子仅在会话明细中定位，不改变上方主筛选范围。</p>
+    </section>
+
+    <section class="battery-pattern-grid" id="battery-trend-section" aria-label="日度趋势与异常原因分布">
+        <article class="panel battery-trend-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>日度趋势</h2>
+                    <p class="panel-subtitle" id="battery-trend-subtitle">按有采样的日期聚合异常小时记录数；点击某一天数据点定位下方该日期的会话。</p>
+                </div>
+                <div class="metric-switch" id="battery-trend-metric" role="group" aria-label="日度趋势指标">
+                    <button type="button" class="metric-btn active" data-trend-metric="abnormal" aria-pressed="true" disabled>异常小时数</button>
+                    <button type="button" class="metric-btn" data-trend-metric="soc" aria-pressed="false" disabled>平均SOC</button>
+                    <button type="button" class="metric-btn" data-trend-metric="temp" aria-pressed="false" disabled>平均温差</button>
+                    <button type="button" class="metric-btn" data-trend-metric="voltage" aria-pressed="false" disabled>平均压差</button>
+                </div>
+            </div>
+            <div class="chart battery-trend-chart" id="battery-trend-chart" role="img" aria-label="按有采样日期聚合的电池工况趋势折线图"></div>
+            <p class="panel-footnote">只按有小时采样记录的日期聚合，不补造无采样日期。平均 SOC、平均温差、平均压差为当日小时记录值的算术平均；点击数据点仅定位明细，不改变主筛选范围。</p>
+        </article>
+        <article class="panel battery-reason-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>异常原因分布</h2>
+                    <p class="panel-subtitle">按 ADS 会话级异常原因统计；点击柱条筛选对应异常原因。</p>
+                </div>
+            </div>
+            <div class="chart battery-reason-chart" id="battery-reason-chart" role="img" aria-label="压差偏高、温差偏高、压差与温差同时偏高、过温的异常会话数条形图"></div>
+            <p class="panel-footnote">按异常会话数从高到低排列，每个异常会话只计入其 ADS 主异常原因；占比为占当前范围异常会话数的比例。小时级异常原因与这里的会话级原因口径不同。</p>
+        </article>
+    </section>
+
+    <section class="panel table-panel battery-records-panel" id="battery-records-section" aria-labelledby="battery-records-heading">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 id="battery-records-heading">会话监测明细</h2>
+                <p class="panel-subtitle">每行代表一个会话；点击表行或“查看”打开右侧抽屉，查看会话概要、电池指标与小时工况明细。</p>
+            </div>
+            <span class="panel-hint" id="battery-result-count" role="status" aria-live="polite">正在加载...</span>
+        </div>
+
+        <div class="battery-table-toolbar" role="group" aria-label="会话明细搜索、排序与分页设置">
+            <label class="battery-filter-field battery-search-field">
+                <span>搜索会话 ID</span>
+                <input type="search" id="battery-session-search" placeholder="输入会话 ID 查找" autocomplete="off" aria-label="按会话 ID 搜索" disabled>
+            </label>
+            <label class="battery-filter-field battery-select-field">
+                <span>排序</span>
+                <select id="battery-sort" aria-label="会话明细排序" disabled>
+                    <option value="abnormal_first" selected>异常会话优先</option>
+                    <option value="temp_desc">最大温差（高→低）</option>
+                    <option value="voltage_desc">最大压差（高→低）</option>
+                    <option value="temp_max_desc">最高温度（高→低）</option>
+                    <option value="start_desc">开始时间（新→旧）</option>
+                </select>
+            </label>
+            <label class="battery-filter-field battery-select-field">
+                <span>每页</span>
+                <select id="battery-page-size" aria-label="每页显示会话条数" disabled>
+                    <option value="10">10 条</option>
+                    <option value="20" selected>20 条</option>
+                    <option value="50">50 条</option>
+                </select>
+            </label>
+            <span class="battery-table-hint">明细搜索、排序与分页仅作用于本表，不改变上方 KPI 与图表。</span>
+        </div>
+
+        <div class="battery-active-filter" id="battery-active-filter" aria-live="polite" hidden>
+            <span class="battery-active-filter-label">当前明细定位：<strong id="battery-active-filter-label"></strong></span>
+            <button type="button" class="battery-ghost-btn" id="battery-clear-detail-filter">清除明细定位</button>
+        </div>
+
+        <div class="table-wrap battery-table-wrap" id="battery-table-wrap" tabindex="0" role="region" aria-label="会话监测明细表，可使用方向键或 PageDown 滚动">
+            <table class="battery-table">
+                <caption class="visually-hidden">会话监测明细：会话 ID、开始时间、持续时长、平均 SOC、最大压差、最大温差、最高温度、异常状态、异常原因与操作。</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">会话 ID</th>
+                        <th scope="col">开始时间</th>
+                        <th scope="col">持续时长(分钟)</th>
+                        <th scope="col">平均 SOC(%)</th>
+                        <th scope="col">最大压差(V)</th>
+                        <th scope="col">最大温差(℃)</th>
+                        <th scope="col">最高温度(℃)</th>
+                        <th scope="col">异常状态</th>
+                        <th scope="col">异常原因</th>
+                        <th scope="col">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="battery-table-body">
+                    <tr>
+                        <td colspan="10" class="table-status">正在加载会话明细...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="battery-table-footer">
+            <span class="battery-table-meta" id="battery-table-meta">正在加载...</span>
+            <nav class="battery-pagination" id="battery-pagination" aria-label="会话明细分页">
+                <button type="button" id="battery-prev-page" disabled>上一页</button>
+                <div class="battery-pagination-pages" id="battery-pagination-pages"></div>
+                <button type="button" id="battery-next-page" disabled>下一页</button>
+            </nav>
+        </div>
+    </section>
+
+    <span class="visually-hidden" id="battery-live-status" role="status" aria-live="polite"></span>
+</div>
+
+<div class="battery-drawer-backdrop" id="battery-drawer-backdrop" hidden></div>
+<aside class="battery-drawer" id="battery-drawer" role="dialog" aria-modal="true" aria-labelledby="battery-drawer-title" aria-describedby="battery-drawer-subtitle" tabindex="-1" hidden>
+    <div class="battery-drawer-header">
+        <div>
+            <span class="detail-kicker">会话详情</span>
+            <h2 id="battery-drawer-title">会话详情</h2>
+            <p class="panel-subtitle" id="battery-drawer-subtitle"></p>
+        </div>
+        <button type="button" class="drawer-close-btn battery-drawer-close-btn" id="battery-drawer-close" aria-label="关闭会话详情">
+            <span aria-hidden="true">×</span>
+        </button>
+    </div>
+    <div class="battery-drawer-body" id="battery-drawer-body"></div>
+</aside>
+{% endblock %}

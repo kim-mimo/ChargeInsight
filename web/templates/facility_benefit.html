@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}设施类型效益分析 · 充电桩运营平台{% endblock %}
+{% block breadcrumb %}设施类型效益分析{% endblock %}
+{% block data_scope %}全周期汇总 · 设施类型{% endblock %}
+{% block data_source %}charger_ads.ads_facility_benefit{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/facility_benefit.css') }}">
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/facility_benefit.js') }}" defer></script>
+{% endblock %}
+
+{% block subnav %}
+<nav class="subnav" id="module-subnav" aria-label="设施类型效益分析二级导航">
+    <div class="subnav-inner">
+        <div class="subnav-tabs">
+            <a class="subnav-link is-active" href="#facility-overview" data-subnav-target="facility-overview" aria-current="location">效益总览</a>
+            <a class="subnav-link" href="#structure-section" data-subnav-target="structure-section">结构与贡献</a>
+            <a class="subnav-link" href="#unit-section" data-subnav-target="unit-section">单均表现</a>
+            <a class="subnav-link" href="#facility-list-section" data-subnav-target="facility-list-section">设施明细</a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="facility-page">
+    <div class="page-heading" id="facility-overview">
+        <div>
+            <h1>设施类型效益分析</h1>
+            <p class="page-description">对比交流电、直流电、交直流一体与其他类设施的规模贡献、收费水平和单均表现。</p>
+        </div>
+        <div class="page-heading-meta">
+            <span class="heading-badge">设施类型</span>
+            <span class="heading-note" id="facility-heading-note">正在加载...</span>
+        </div>
+    </div>
+
+    <div class="facility-scope-summary scope-meta-line" id="facility-scope-summary" role="status" aria-live="polite">
+        <span id="facility-scope-range">当前范围：正在加载...</span>
+        <span id="facility-scope-scale">规模参考：--</span>
+    </div>
+
+    <section class="kpi-grid kpi-grid--six" aria-label="设施类型总览 KPI">
+        <article class="kpi-card">
+            <span class="kpi-label">综合平均单价</span>
+            <div><strong class="kpi-value" id="kpi-avg-unit-price">--</strong><span class="kpi-unit">元/kWh</span></div>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">单均电量</span>
+            <div><strong class="kpi-value" id="kpi-avg-kwh">--</strong><span class="kpi-unit">kWh/单</span></div>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">单均费用</span>
+            <div><strong class="kpi-value" id="kpi-avg-fee">--</strong><span class="kpi-unit">元/单</span></div>
+        </article>
+        <article class="kpi-card">
+            <span class="kpi-label">平均充电时长</span>
+            <div><strong class="kpi-value" id="kpi-avg-hours">--</strong><span class="kpi-unit">小时/单</span></div>
+        </article>
+        <article class="kpi-card" title="总充电量最高的设施类型">
+            <span class="kpi-label">主力设施类型</span>
+            <div><strong class="kpi-value kpi-value--text" id="kpi-leader-type">--</strong></div>
+        </article>
+        <article class="kpi-card" title="主力设施类型的总充电量占全部设施类型比例">
+            <span class="kpi-label">主力电量贡献</span>
+            <div><strong class="kpi-value" id="kpi-leader-share">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+    </section>
+
+    <section class="facility-section facility-section--structure" id="structure-section" aria-labelledby="structure-heading">
+        <article class="panel facility-chart-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 id="structure-heading">结构与贡献</h2>
+                    <p class="panel-subtitle">比较订单、电量与费用的占比结构；点击色块或悬浮查看明细。</p>
+                </div>
+                <span class="panel-hint">订单 / 电量 / 费用结构</span>
+            </div>
+            <div class="chart structure-chart" id="structure-chart" tabindex="0" role="img"
+                 aria-label="四类设施在订单、充电量、费用三项指标上的占比堆叠条形图"></div>
+            <p class="panel-footnote structure-annotation" id="structure-annotation">正在计算结构贡献注释...</p>
+            <p class="panel-footnote">费用占比高于电量占比只表示收费贡献更高，不等同于利润更高。占比由 ADS 表按设施类型提供，四类合计因四舍五入可能存在 ±0.01 个百分点差异。</p>
+        </article>
+    </section>
+
+    <section class="facility-section" id="unit-section" aria-labelledby="unit-heading">
+        <article class="panel facility-chart-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 id="unit-heading">单均表现</h2>
+                    <p class="panel-subtitle" id="bubble-subtitle">气泡位置表示单均电量与单均费用，气泡大小表示总充电量，虚线为全站均值。</p>
+                </div>
+                <div class="metric-switch" id="bubble-metric" role="group" aria-label="气泡大小指标">
+                    <button type="button" class="metric-btn active" data-bubble-metric="total_kwh" aria-pressed="true">总电量</button>
+                    <button type="button" class="metric-btn" data-bubble-metric="fee" aria-pressed="false">总费用</button>
+                    <button type="button" class="metric-btn" data-bubble-metric="order_cnt" aria-pressed="false">订单数</button>
+                </div>
+            </div>
+            <div class="chart bubble-chart" id="bubble-chart" tabindex="0" role="img"
+                 aria-label="四类设施单均电量、单均费用气泡散点图，气泡大小随所选指标变化"></div>
+            <p class="panel-footnote">单均电量 = 总充电量 ÷ 订单数；单均费用 = 总费用 ÷ 订单数。点击气泡可打开对应的设施类型画像。</p>
+        </article>
+
+        <aside class="panel facility-aside" aria-labelledby="unit-summary-heading">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2 id="unit-summary-heading">单均费用对比</h2>
+                    <p class="panel-subtitle">按单均费用从高到低排列，并标出相对全站均值的方向</p>
+                </div>
+            </div>
+            <div class="unit-summary-list" id="unit-summary-list">
+                <p class="aside-placeholder">正在加载...</p>
+            </div>
+            <p class="panel-footnote">单均费用用于观察每笔订单的平均充电金额，不等同于每度电价格。平均充电时长为 ADS 表汇总口径，按订单数加权得到全站平均时长。</p>
+        </aside>
+    </section>
+
+    <section class="panel facility-table-panel" id="facility-list-section" aria-labelledby="facility-list-heading">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 id="facility-list-heading">设施类型明细</h2>
+                <p class="panel-subtitle">覆盖四类设施的关键经营指标。点击表头排序，点击行或“查看画像”展开详情。</p>
+            </div>
+            <span class="panel-hint" id="facility-result-count" aria-live="polite">正在加载...</span>
+        </div>
+        <div class="table-wrap facility-table-wrap" tabindex="0" role="region"
+             aria-label="设施类型明细表，可使用方向键或 PageDown 滚动">
+            <table class="facility-table">
+                <caption class="visually-hidden">四类充电设施类型的订单、电量、费用、占比、单均表现和排名明细</caption>
+                <thead>
+                <tr>
+                    <th scope="col">设施类型</th>
+                    <th scope="col"><button type="button" class="table-sort-btn" data-sort-key="order_cnt">订单数 <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col">订单占比</th>
+                    <th scope="col" aria-sort="descending"><button type="button" class="table-sort-btn table-sort-btn--wrap" data-sort-key="total_kwh">总充电量(kWh) <span class="sort-icon" aria-hidden="true">↓</span></button></th>
+                    <th scope="col">电量占比</th>
+                    <th scope="col"><button type="button" class="table-sort-btn table-sort-btn--wrap" data-sort-key="total_fee">总充电费用(元) <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col">费用占比</th>
+                    <th scope="col"><button type="button" class="table-sort-btn table-sort-btn--wrap" data-sort-key="avg_unit_price">平均单价(元/kWh) <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col"><button type="button" class="table-sort-btn table-sort-btn--wrap" data-sort-key="avg_kwh">单均电量(kWh/单) <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col"><button type="button" class="table-sort-btn table-sort-btn--wrap" data-sort-key="avg_fee">单均费用(元/单) <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col"><button type="button" class="table-sort-btn table-sort-btn--wrap" data-sort-key="avg_hours">平均时长(小时) <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col"><button type="button" class="table-sort-btn" data-sort-key="kwh_rank">电量排名 <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col"><button type="button" class="table-sort-btn" data-sort-key="fee_rank">费用排名 <span class="sort-icon" aria-hidden="true">↕</span></button></th>
+                    <th scope="col">操作</th>
+                </tr>
+                </thead>
+                <tbody id="facility-table-body">
+                <tr>
+                    <td colspan="14" class="table-status">正在加载设施类型明细...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="facility-drawer-backdrop" id="facility-drawer-backdrop" hidden></div>
+<aside class="facility-drawer" id="facility-drawer" role="dialog" aria-modal="true"
+       aria-labelledby="facility-drawer-title" tabindex="-1" hidden>
+    <div class="facility-drawer-header">
+        <div>
+            <span class="detail-kicker">设施类型画像</span>
+            <h2 id="facility-drawer-title">设施类型</h2>
+            <p class="facility-drawer-subtitle" id="facility-drawer-subtitle"></p>
+        </div>
+        <button type="button" class="drawer-close-btn" id="facility-drawer-close" aria-label="关闭设施类型画像">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18"/>
+            </svg>
+        </button>
+    </div>
+    <div class="facility-drawer-body" id="facility-drawer-body"></div>
+</aside>
+{% endblock %}

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}充电桩运营分析平台{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/app_shell.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/subnav.js') }}" defer></script>
+    {% block head %}{% endblock %}
+</head>
+<body class="app-body">
+{% set current_module = active_module | default('station_operation') %}
+<div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+        <div class="sidebar-brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <strong>充电桩运营平台</strong>
+                <small>ChargeInsight</small>
+            </span>
+        </div>
+
+        <nav class="side-nav" aria-label="分析模块">
+            <p class="nav-section-label">运营分析</p>
+            <a class="nav-item{% if current_module == 'station_operation' %} is-active{% endif %}"
+               href="{{ url_for('station_operation') }}" title="站点运营分析"
+               {% if current_module == 'station_operation' %}aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>
+                    </svg>
+                </span>
+                <span class="nav-label">站点运营分析</span>
+            </a>
+            <a class="nav-item{% if current_module == 'user_behavior' %} is-active{% endif %}"
+               href="{{ url_for('user_behavior') }}" title="用户行为分析"
+               {% if current_module == 'user_behavior' %}aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="3.2"/><path d="M5 20c.6-4 3-6 7-6s6.4 2 7 6"/>
+                    </svg>
+                </span>
+                <span class="nav-label">用户行为分析</span>
+            </a>
+            <a class="nav-item{% if current_module == 'facility_benefit' %} is-active{% endif %}"
+               href="{{ url_for('facility_benefit') }}" title="设施类型效益分析"
+               {% if current_module == 'facility_benefit' %}aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+                    </svg>
+                </span>
+                <span class="nav-label">设施类型效益分析</span>
+            </a>
+            <a class="nav-item{% if current_module == 'time_pattern' %} is-active{% endif %}"
+               href="{{ url_for('time_pattern') }}" title="时间规律分析"
+               {% if current_module == 'time_pattern' %}aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+                    </svg>
+                </span>
+                <span class="nav-label">时间规律分析</span>
+            </a>
+
+            <p class="nav-section-label nav-section-label--second">设备与资源</p>
+            <a class="nav-item{% if current_module == 'battery_monitor' %} is-active{% endif %}"
+               href="{{ url_for('battery_monitor') }}" title="电池实时监测分析"
+               {% if current_module == 'battery_monitor' %}aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="7" width="15" height="10" rx="2"/><path d="M21 10v4M8 10v4m4-4v4"/>
+                    </svg>
+                </span>
+                <span class="nav-label">电池实时监测分析</span>
+            </a>
+            <a class="nav-item{% if current_module == 'station_resource' %} is-active{% endif %}"
+               href="{{ url_for('station_resource') }}" title="站点资源分布分析"
+               {% if current_module == 'station_resource' %}aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>
+                    </svg>
+                </span>
+                <span class="nav-label">站点资源分布分析</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button type="button" class="sidebar-toggle" id="sidebar-toggle"
+                    aria-label="折叠导航栏" aria-expanded="true" aria-controls="sidebar">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m14 7-5 5 5 5"/>
+                </svg>
+                <span class="toggle-text">收起导航</span>
+            </button>
+        </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="workspace">
+        <div class="topbar-shell">
+            <header class="topbar">
+            <button type="button" class="mobile-menu-btn" id="mobile-menu-btn"
+                    aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16"/>
+                </svg>
+            </button>
+            <div class="breadcrumb" aria-label="当前位置">
+                <span>应用分析</span>
+                <span class="breadcrumb-sep" aria-hidden="true">/</span>
+                <strong>{% block breadcrumb %}站点运营分析{% endblock %}</strong>
+            </div>
+            <div class="topbar-meta">
+                <span class="data-scope">{% block data_scope %}全周期汇总 · 郑州市{% endblock %}</span>
+                <span class="data-source">{% block data_source %}charger_ads.ads_station_operation{% endblock %}</span>
+            </div>
+            </header>
+            {% block subnav %}{% endblock %}
+        </div>
+
+        <main class="page-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

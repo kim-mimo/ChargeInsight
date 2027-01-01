@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}站点运营分析 · 充电桩运营平台{% endblock %}
+{% block breadcrumb %}站点运营分析{% endblock %}
+
+{% block head %}
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/shared_map.js') }}" defer></script>
+    <script>
+        window._AMapSecurityConfig = {
+            securityJsCode: {{ amap_js_security_code | tojson }}
+        };
+    </script>
+    <script src="https://webapi.amap.com/maps?v=2.0&key={{ amap_js_key | urlencode }}&plugin=AMap.Scale,AMap.ToolBar" defer></script>
+    <script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
+{% endblock %}
+
+{% block subnav %}
+<nav class="subnav" id="module-subnav" aria-label="站点运营分析二级导航">
+    <div class="subnav-inner">
+        <div class="subnav-tabs">
+            <a class="subnav-link is-active" href="#overview" data-subnav-target="overview" aria-current="location">运营总览</a>
+            <a class="subnav-link" href="#map-section" data-subnav-target="map-section">地图分布</a>
+            <a class="subnav-link" href="#comparison-section" data-subnav-target="comparison-section">排行与对比</a>
+            <a class="subnav-link" href="#ranking-section" data-subnav-target="ranking-section">全站排行</a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="page-heading" id="overview">
+    <div>
+        <h1>站点运营分析</h1>
+        <p class="page-description">从全域地图定位热点地址，结合站点排行与区域对比查看运营表现。</p>
+    </div>
+    <div class="page-heading-meta">
+        <span class="heading-badge">站点运营</span>
+        <span class="heading-note">105 个站点 · 25 个地址点位</span>
+    </div>
+</div>
+
+<section class="kpi-grid" aria-label="总览 KPI">
+    <article class="kpi-card">
+        <span class="kpi-label">站点总数</span>
+        <div><strong class="kpi-value" id="kpi-station-cnt">--</strong><span class="kpi-unit">个</span></div>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">订单总数</span>
+        <div><strong class="kpi-value" id="kpi-order-cnt">--</strong><span class="kpi-unit">单</span></div>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">总充电量</span>
+        <div><strong class="kpi-value" id="kpi-total-kwh">--</strong><span class="kpi-unit">kWh</span></div>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">总充电费用</span>
+        <div><strong class="kpi-value" id="kpi-total-fee">--</strong><span class="kpi-unit">元</span></div>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">平均单次充电量</span>
+        <div><strong class="kpi-value" id="kpi-avg-kwh">--</strong><span class="kpi-unit">kWh</span></div>
+    </article>
+</section>
+
+<section class="analysis-grid" id="map-section" aria-label="站点分布与地址详情">
+    <article class="panel map-panel">
+        <div class="panel-header">
+            <h2>郑州站点分布地图</h2>
+        </div>
+        <div class="map-toolbar">
+            <span class="map-status" id="map-status" role="status">正在加载地图数据...</span>
+            <div class="map-legend station-map-legend" aria-label="主要设施类型图例">
+                <span>主要设施类型</span>
+                <span class="station-legend-item"><i class="station-legend-dot" style="background: #64748b;" aria-hidden="true"></i>交流电</span>
+                <span class="station-legend-item"><i class="station-legend-dot" style="background: #0f766e;" aria-hidden="true"></i>直流电</span>
+                <span class="station-legend-item"><i class="station-legend-dot" style="background: #1d4ed8;" aria-hidden="true"></i>交直流一体</span>
+                <span class="station-legend-item"><i class="station-legend-dot" style="background: #b45309;" aria-hidden="true"></i>其他类</span>
+            </div>
+        </div>
+        <div class="map-wrap">
+            <div id="station-map" class="station-map" role="img" aria-label="郑州市站点分布地图"></div>
+            <div id="map-error" class="map-error" hidden></div>
+        </div>
+        <p class="map-note">圆点大小固定，不表示数值高低；颜色表示该地址下总充电量最高的设施类型。坐标由高德地理编码生成（GCJ-02），源地址仅到道路或区域级，点位为示意位置，不代表精确门牌。</p>
+    </article>
+
+    <aside class="panel detail-panel" id="detail-panel" aria-labelledby="detail-panel-title">
+        <div class="detail-panel-inner">
+            <div class="detail-header">
+                <div class="detail-title-group">
+                    <span class="detail-kicker">全周期 · 地址排行</span>
+                    <h2 class="detail-title" id="detail-panel-title" aria-live="polite">地址运营排行</h2>
+                </div>
+                <span class="detail-tag" id="detail-tag" hidden></span>
+            </div>
+            <div class="station-rank-toolbar" id="station-rank-toolbar" hidden></div>
+            <div class="detail-body" id="station-detail-body">
+                <div class="station-rank-state" role="status">正在加载地址运营排行...</div>
+            </div>
+        </div>
+    </aside>
+</section>
+
+<section class="chart-grid" id="comparison-section" aria-label="站点排行与区域对比">
+    <article class="panel">
+        <div class="panel-header">
+            <h2>站点 Top10</h2>
+            <div class="metric-switch" id="top10-metric" role="group" aria-label="Top10 指标">
+                <button type="button" class="metric-btn active" data-metric="kwh">充电量</button>
+                <button type="button" class="metric-btn" data-metric="fee">费用</button>
+                <button type="button" class="metric-btn" data-metric="order">订单数</button>
+            </div>
+        </div>
+        <div class="chart" id="top10-chart" role="img" aria-label="站点 Top10 柱状图"></div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <h2>各行政区运营对比</h2>
+            <span class="panel-hint">按总充电量排序</span>
+        </div>
+        <div class="chart" id="district-chart" role="img" aria-label="各行政区对比柱状图"></div>
+    </article>
+</section>
+
+<section class="panel table-panel" id="ranking-section" aria-label="全站排行">
+    <div class="panel-header">
+        <h2>全站排行</h2>
+        <label class="sort-control">
+            排序方式
+            <select id="ranking-sort">
+                <option value="kwh">按充电量</option>
+                <option value="fee">按费用</option>
+                <option value="order">按订单数</option>
+            </select>
+        </label>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="全站排行表，可使用方向键或 PageDown 滚动">
+        <table class="ranking-table" id="ranking-table">
+            <caption class="visually-hidden">充电站全周期运营排行，包含三个排名、所属行政区、设备数、订单数、总充电量、总费用和平均单次电量</caption>
+            <thead>
+            <tr>
+                <th scope="col">电量排名</th>
+                <th scope="col">费用排名</th>
+                <th scope="col">订单排名</th>
+                <th scope="col">站点名称</th>
+                <th scope="col">行政区</th>
+                <th scope="col">设备数</th>
+                <th scope="col">订单数</th>
+                <th scope="col">总充电量(kWh)</th>
+                <th scope="col">总费用(元)</th>
+                <th scope="col">平均单次电量(kWh)</th>
+            </tr>
+            </thead>
+            <tbody id="ranking-body">
+            <tr>
+                <td colspan="10" class="table-status">正在加载排行数据...</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,679 @@
+/* 设施类型效益分析页面 */
+
+body.drawer-open {
+    overflow: hidden;
+}
+
+.facility-page {
+    min-width: 0;
+}
+
+.facility-page .heading-note {
+    white-space: normal;
+}
+
+.kpi-grid.kpi-grid--six {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.kpi-value--text {
+    font-size: 24px;
+}
+
+.facility-scope-summary {
+    margin: -4px 0 16px;
+}
+
+.panel-title-group {
+    min-width: 0;
+}
+
+.panel-subtitle {
+    margin: 3px 0 0;
+    color: var(--subtle);
+    font-size: var(--font-xs);
+    line-height: 1.6;
+}
+
+.panel-footnote {
+    margin: 12px 0 0;
+    color: var(--subtle);
+    font-size: var(--font-xs);
+    line-height: 1.7;
+}
+
+.aside-placeholder {
+    margin: 0;
+    padding: 18px 0;
+    color: var(--subtle);
+    font-size: var(--font-sm);
+}
+
+.facility-load-error {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid #f1c6c6;
+    border-radius: var(--radius-md);
+    color: #991b1b;
+    background: #fff5f5;
+    font-size: var(--font-sm);
+    line-height: 1.7;
+}
+
+/* 图表与分析网格 */
+.facility-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.75fr);
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 20px;
+    scroll-margin-top: 132px;
+}
+
+.facility-section--structure {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.facility-chart-panel,
+.facility-aside {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.facility-chart-panel .panel-header,
+.facility-aside .panel-header {
+    align-items: flex-start;
+}
+
+.facility-chart-panel .panel-header {
+    margin-bottom: 12px;
+}
+
+.facility-chart-panel .panel-subtitle {
+    max-width: 560px;
+}
+
+.structure-chart {
+    width: 100%;
+    height: 360px;
+    min-height: 360px;
+}
+
+.structure-annotation {
+    color: var(--muted);
+}
+
+.structure-annotation strong {
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.bubble-chart {
+    width: 100%;
+    height: 390px;
+    min-height: 390px;
+}
+
+.facility-chart-panel .chart.is-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.facility-chart-panel .chart.is-error .chart-error {
+    width: 100%;
+}
+
+/* 设施类型颜色标识 */
+.facility-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.facility-dot {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--facility-color, #64748b);
+}
+
+/* 单均费用对比列表 */
+.unit-summary-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.unit-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    color: inherit;
+    background: var(--surface-soft);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.unit-summary-item:hover {
+    border-color: #b8d3f4;
+    background: #f5f9ff;
+}
+
+.unit-summary-item.is-focused {
+    border-color: #93c5fd;
+    background: #eef6ff;
+}
+
+.unit-summary-item:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.unit-summary-main {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+}
+
+.unit-summary-fee {
+    margin-left: auto;
+    color: var(--heading);
+    font-size: var(--font-md);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.unit-summary-fee small {
+    margin-left: 3px;
+    color: var(--subtle);
+    font-size: var(--font-xs);
+    font-weight: 400;
+}
+
+.unit-summary-meta {
+    color: var(--muted);
+    font-size: var(--font-xs);
+    line-height: 1.65;
+}
+
+.delta-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.delta-badge.is-above {
+    color: #1e40af;
+    background: #dbeafe;
+}
+
+.delta-badge.is-below,
+.delta-badge.is-flat {
+    color: #475569;
+    background: #e8eef5;
+}
+
+/* 设施类型明细表 */
+.facility-table-panel {
+    margin-bottom: 0;
+    scroll-margin-top: 132px;
+}
+
+.facility-table-panel .panel-header {
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+
+.facility-table-panel .panel-hint {
+    text-align: right;
+    white-space: normal;
+    line-height: 1.6;
+}
+
+.facility-table-wrap {
+    max-height: none;
+}
+
+.facility-table {
+    width: 100%;
+    min-width: 1180px;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: #334155;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.facility-table thead th {
+    padding: 10px 9px;
+    border-bottom: 1px solid #d5e2ef;
+    color: #334e68;
+    background: #f2f6fb;
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.facility-table thead th:first-child {
+    padding-left: 14px;
+    text-align: left;
+}
+
+.facility-table thead th:last-child {
+    padding-right: 14px;
+    text-align: center;
+}
+
+.facility-table tbody td {
+    padding: 13px 9px;
+    border-bottom: 1px solid var(--border-soft);
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.facility-table tbody td:first-child {
+    padding-left: 14px;
+    text-align: left;
+}
+
+.facility-table tbody td:last-child {
+    padding-right: 14px;
+    text-align: center;
+}
+
+.facility-table tbody tr[data-facility-type] {
+    cursor: pointer;
+}
+
+.facility-table tbody tr[data-facility-type] td {
+    transition: background 0.16s ease;
+}
+
+.facility-table tbody tr[data-facility-type]:hover td {
+    background: #eff6ff;
+}
+
+.facility-table tbody tr.is-focused td {
+    background: #eef6ff;
+}
+
+.facility-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.facility-table .table-status {
+    padding: 30px 16px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.cell-main {
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.cell-sub {
+    display: block;
+    margin-top: 2px;
+    color: var(--subtle);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.rank-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    color: #334e68;
+    background: #eef2f7;
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1;
+}
+
+.table-sort-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: right;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.18s ease;
+}
+
+.table-sort-btn--wrap {
+    white-space: normal;
+    word-break: keep-all;
+}
+
+.table-sort-btn:hover,
+.table-sort-btn.is-active {
+    color: var(--primary);
+}
+
+.table-sort-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.sort-icon {
+    flex-shrink: 0;
+    color: #718096;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.table-sort-btn.is-active .sort-icon {
+    color: var(--primary);
+}
+
+.facility-row-btn {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid #c7d9ef;
+    border-radius: var(--radius-sm);
+    color: #1d4ed8;
+    background: #f5f9ff;
+    font: inherit;
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.facility-row-btn:hover {
+    border-color: #93c5fd;
+    background: #eaf2ff;
+}
+
+.facility-row-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+/* 设施类型画像抽屉 */
+.facility-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.38);
+}
+
+.facility-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    width: min(540px, 94vw);
+    background: #ffffff;
+    box-shadow: -12px 0 32px rgba(15, 23, 42, 0.18);
+    outline: none;
+}
+
+.facility-drawer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 22px 16px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.facility-drawer-header h2 {
+    margin: 0;
+    color: var(--heading);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.facility-drawer-subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: var(--font-sm);
+    line-height: 1.6;
+}
+
+.facility-drawer .drawer-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: #334e68;
+    background: #ffffff;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.facility-drawer .drawer-close-btn:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+}
+
+.facility-drawer-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 22px 24px;
+}
+
+.facility-drawer-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.facility-drawer-body::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: #cbd5e1;
+}
+
+.facility-drawer-section {
+    margin-bottom: 22px;
+}
+
+.facility-drawer-section:last-of-type {
+    margin-bottom: 16px;
+}
+
+.facility-drawer-section h3 {
+    margin: 0 0 10px;
+    color: var(--heading);
+    font-size: var(--font-base);
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.facility-detail-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.facility-detail-metrics--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.facility-detail-metric {
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--surface-soft);
+}
+
+.facility-detail-metric span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: var(--font-xs);
+    line-height: 1.5;
+}
+
+.facility-detail-metric strong {
+    display: block;
+    color: var(--heading);
+    font-size: var(--font-md);
+    font-weight: 700;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.facility-detail-metric strong small {
+    margin-left: 3px;
+    color: var(--subtle);
+    font-size: var(--font-xs);
+    font-weight: 400;
+}
+
+.facility-detail-metric em {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: var(--font-xs);
+    font-style: normal;
+    line-height: 1.55;
+}
+
+.facility-detail-metric em.comparison.is-above {
+    color: #1e40af;
+}
+
+.facility-rank-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.facility-rank-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: 1px solid #cfe0fb;
+    border-radius: 999px;
+    color: #1d4ed8;
+    background: #f0f6ff;
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.facility-drawer .panel-footnote {
+    margin-top: 16px;
+}
+
+/* 响应式 */
+@media (max-width: 1750px) {
+    .kpi-grid.kpi-grid--six {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1240px) {
+    .facility-section {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .facility-aside .panel-header {
+        margin-bottom: 12px;
+    }
+
+    .unit-summary-list {
+        flex: initial;
+    }
+}
+
+@media (max-width: 960px) {
+    .facility-section,
+    .facility-table-panel {
+        scroll-margin-top: 112px;
+    }
+}
+
+@media (max-width: 720px) {
+    .kpi-grid.kpi-grid--six {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .structure-chart {
+        height: 330px;
+        min-height: 330px;
+    }
+
+    .bubble-chart {
+        height: 350px;
+        min-height: 350px;
+    }
+
+    .facility-drawer {
+        width: 100vw;
+    }
+
+    .facility-drawer .panel-hint {
+        white-space: normal;
+    }
+}
+
+@media (max-width: 560px) {
+    .kpi-grid.kpi-grid--six {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .facility-detail-metrics,
+    .facility-detail-metrics--three {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .unit-summary-fee {
+        margin-left: 0;
+    }
+}

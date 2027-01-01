@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}用户行为分析 · 充电桩运营平台{% endblock %}
+{% block breadcrumb %}用户行为分析{% endblock %}
+{% block data_scope %}全周期 · 用户×平台{% endblock %}
+{% block data_source %}charger_ads.ads_user_behavior{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/user_behavior.css') }}">
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/user_behavior.js') }}" defer></script>
+{% endblock %}
+
+{% block subnav %}
+<nav class="subnav" id="module-subnav" aria-label="用户行为分析二级导航">
+    <div class="subnav-inner">
+        <div class="subnav-tabs">
+            <a class="subnav-link is-active" href="#user-overview" data-subnav-target="user-overview" aria-current="location">用户总览</a>
+            <a class="subnav-link" href="#platform-section" data-subnav-target="platform-section">平台偏好</a>
+            <a class="subnav-link" href="#behavior-section" data-subnav-target="behavior-section">频次与消费</a>
+            <a class="subnav-link" href="#user-list-section" data-subnav-target="user-list-section">用户明细</a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="user-page">
+    <div class="page-heading" id="user-overview">
+        <div>
+            <h1>用户行为分析</h1>
+            <p class="page-description">从用户 × 平台视角查看充电频次、消费规模和平台偏好，识别高频与高价值用户。</p>
+        </div>
+        <div class="page-heading-meta">
+            <span class="heading-badge">用户行为</span>
+            <span class="heading-note" id="user-heading-note">正在加载...</span>
+        </div>
+    </div>
+
+    <div class="user-load-error" id="user-load-error" role="alert" hidden></div>
+
+    <section class="scope-toolbar" aria-label="用户行为平台范围">
+        <span class="scope-toolbar-label">平台范围</span>
+        <div class="segmented-control" id="platform-filter" role="group" aria-label="平台范围">
+            <button type="button" class="segmented-btn is-active" data-platform="" aria-pressed="true">全部平台</button>
+            <button type="button" class="segmented-btn" data-platform="android" aria-pressed="false">Android</button>
+            <button type="button" class="segmented-btn" data-platform="ios" aria-pressed="false">iOS</button>
+            <button type="button" class="segmented-btn" data-platform="web" aria-pressed="false">Web</button>
+        </div>
+        <button type="button" class="ghost-button user-reset-btn" id="user-reset-filters" disabled>重置筛选</button>
+        <div class="scope-toolbar-summary scope-meta-line" id="scope-summary" role="status" aria-live="polite">
+            <span id="scope-scope">当前范围：正在加载...</span>
+            <span id="scope-scale">规模参考：--</span>
+        </div>
+    </section>
+
+    <section class="kpi-grid kpi-grid--six" aria-label="用户行为总览 KPI">
+        <article class="kpi-card" title="按 user_id 去重后的下单用户数">
+            <span class="kpi-label">下单用户数</span>
+            <div><strong class="kpi-value" id="kpi-user-cnt">--</strong><span class="kpi-unit">人</span></div>
+        </article>
+        <article class="kpi-card" title="订单数大于 1 的用户占当前平台范围内下单用户比例">
+            <span class="kpi-label">复购用户占比</span>
+            <div><strong class="kpi-value" id="kpi-repeat-rate">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+        <article class="kpi-card" title="总订单数 ÷ 下单用户数">
+            <span class="kpi-label">人均订单数</span>
+            <div><strong class="kpi-value" id="kpi-avg-orders">--</strong><span class="kpi-unit">单/人</span></div>
+        </article>
+        <article class="kpi-card" title="总充电量 ÷ 下单用户数">
+            <span class="kpi-label">人均充电量</span>
+            <div><strong class="kpi-value" id="kpi-avg-kwh-per-user">--</strong><span class="kpi-unit">kWh/人</span></div>
+        </article>
+        <article class="kpi-card" title="总充电费用 ÷ 下单用户数">
+            <span class="kpi-label">人均充电费用</span>
+            <div><strong class="kpi-value" id="kpi-avg-fee">--</strong><span class="kpi-unit">元/人</span></div>
+        </article>
+        <article class="kpi-card" title="总充电量 ÷ 总订单数">
+            <span class="kpi-label">单均充电量</span>
+            <div><strong class="kpi-value" id="kpi-avg-kwh-per-order">--</strong><span class="kpi-unit">kWh/单</span></div>
+        </article>
+    </section>
+
+    <section class="chart-grid user-platform-grid" id="platform-section" aria-label="平台偏好与平台汇总">
+        <article class="panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>平台偏好对比</h2>
+                    <p class="panel-subtitle">点击平台柱条切换全页平台范围</p>
+                </div>
+                <div class="metric-switch" id="platform-metric" role="group" aria-label="平台对比指标">
+                    <button type="button" class="metric-btn active" data-platform-metric="order" aria-pressed="true">订单量</button>
+                    <button type="button" class="metric-btn" data-platform-metric="kwh" aria-pressed="false">充电量</button>
+                    <button type="button" class="metric-btn" data-platform-metric="fee" aria-pressed="false">费用</button>
+                </div>
+            </div>
+            <div class="chart platform-chart" id="platform-chart" role="img" aria-label="Android、iOS、Web 三个平台的订单量、充电量或费用对比条形图"></div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <h2>平台汇总</h2>
+                <span class="panel-hint">全平台对比</span>
+            </div>
+            <div class="compact-table-wrap" tabindex="0" role="region" aria-label="平台汇总表，可使用方向键滚动">
+                <table class="compact-table">
+                    <caption class="visually-hidden">Android、iOS、Web 各平台的用户数、订单数、总充电量、总费用和人均费用</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">平台</th>
+                        <th scope="col">用户数</th>
+                        <th scope="col">订单数</th>
+                        <th scope="col">总充电量(kWh)</th>
+                        <th scope="col">总费用(元)</th>
+                        <th scope="col">人均费用(元)</th>
+                    </tr>
+                    </thead>
+                    <tbody id="platform-summary-body">
+                    <tr>
+                        <td colspan="6" class="table-status">正在加载平台汇总...</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="panel-footnote">平台用户数为该平台的触达用户；同一用户可能出现在多个平台，用户数不能直接作为平台占比相加。</p>
+        </article>
+    </section>
+
+    <section class="chart-grid" id="behavior-section" aria-label="用户订单频次与高价值用户">
+        <article class="panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>用户订单频次分布</h2>
+                    <p class="panel-subtitle">按用户跨平台合计订单数分层，点击柱条可筛选下方明细</p>
+                </div>
+                <span class="panel-hint" id="repeat-rate-hint">正在计算...</span>
+            </div>
+            <div class="chart" id="frequency-chart" role="img" aria-label="用户总订单数分段的用户数量柱状图"></div>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>高价值用户 Top10</h2>
+                    <p class="panel-subtitle">按总充电费用排序，点击用户查看各平台明细</p>
+                </div>
+                <span class="panel-hint">总费用</span>
+            </div>
+            <div class="chart" id="top-users-chart" role="img" aria-label="总充电费用最高的十位用户横向条形图" tabindex="-1"></div>
+        </article>
+    </section>
+
+    <section class="panel table-panel user-list-panel" id="user-list-section" aria-label="用户明细">
+        <div class="panel-header user-list-header">
+            <div class="panel-title-group">
+                <h2>用户明细</h2>
+                <p class="panel-subtitle">每行代表一个用户在一个平台上的汇总数据；活跃天数按平台分别统计。</p>
+            </div>
+            <span class="panel-hint" id="user-result-count" role="status" aria-live="polite">正在加载...</span>
+        </div>
+
+        <div class="user-table-toolbar" role="search" aria-label="用户明细筛选">
+            <label class="filter-field filter-search">
+                <span>用户 ID</span>
+                <input id="user-search" type="search" inputmode="numeric" autocomplete="off" placeholder="输入用户 ID 查找">
+            </label>
+            <label class="filter-field">
+                <span>订单频次</span>
+                <select id="user-frequency-filter" aria-label="按订单频次筛选"></select>
+            </label>
+            <label class="filter-field">
+                <span>排序字段</span>
+                <select id="user-sort" aria-label="用户明细排序字段">
+                    <option value="total_fee" selected>总费用</option>
+                    <option value="order_cnt">订单数</option>
+                    <option value="total_kwh">总充电量</option>
+                    <option value="active_days">活跃天数</option>
+                    <option value="avg_fee">单均费用</option>
+                    <option value="avg_kwh">单均电量</option>
+                </select>
+            </label>
+            <button type="button" class="ghost-button sort-direction-btn" id="user-sort-direction" aria-label="切换排序方向，当前降序">降序 ↓</button>
+            <label class="filter-field">
+                <span>每页</span>
+                <select id="user-page-size" aria-label="每页显示条数">
+                    <option value="10">10 条</option>
+                    <option value="20" selected>20 条</option>
+                    <option value="50">50 条</option>
+                </select>
+            </label>
+            <button type="button" class="ghost-button" id="user-clear-filters" disabled>清除筛选</button>
+        </div>
+
+        <div class="active-filters" id="active-filters" aria-live="polite" hidden></div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-label="用户明细表，可使用方向键或 PageDown 滚动">
+            <table class="user-table">
+                <caption class="visually-hidden">用户行为明细，每行包含用户 ID、平台、订单数、总充电量、总费用、单均费用、单均电量和活跃天数</caption>
+                <thead>
+                <tr>
+                    <th scope="col">用户 ID</th>
+                    <th scope="col">平台</th>
+                    <th scope="col">订单数</th>
+                    <th scope="col">总充电量(kWh)</th>
+                    <th scope="col">总费用(元)</th>
+                    <th scope="col">单均费用(元)</th>
+                    <th scope="col">单均电量(kWh)</th>
+                    <th scope="col">活跃天数</th>
+                    <th scope="col">操作</th>
+                </tr>
+                </thead>
+                <tbody id="user-table-body">
+                <tr>
+                    <td colspan="9" class="table-status">正在加载用户明细...</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="user-table-footer">
+            <span class="user-table-meta" id="user-table-meta">正在加载...</span>
+            <nav class="pagination" id="user-pagination" aria-label="用户明细分页">
+                <button type="button" id="user-prev-page" disabled>上一页</button>
+                <div class="pagination-pages" id="user-pagination-pages"></div>
+                <button type="button" id="user-next-page" disabled>下一页</button>
+            </nav>
+        </div>
+    </section>
+
+    <div class="user-drawer-backdrop" id="user-drawer-backdrop" hidden></div>
+    <aside class="user-drawer" id="user-drawer" role="dialog" aria-modal="true"
+           aria-labelledby="user-drawer-title" aria-describedby="user-drawer-subtitle" tabindex="-1" hidden>
+        <div class="user-drawer-header">
+            <div class="detail-title-group">
+                <span class="detail-kicker">用户详情</span>
+                <h2 id="user-drawer-title">用户</h2>
+                <p class="panel-subtitle" id="user-drawer-subtitle"></p>
+            </div>
+            <button type="button" class="drawer-close-btn" id="user-drawer-close" aria-label="关闭用户详情">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="user-drawer-body">
+            <div class="user-detail-metrics" id="user-detail-metrics"></div>
+            <h3 class="user-detail-heading">各平台汇总</h3>
+            <div class="compact-table-wrap user-detail-table-wrap" tabindex="0" role="region" aria-label="该用户各平台汇总表，可使用方向键滚动">
+                <table class="compact-table user-detail-table">
+                    <caption class="visually-hidden">该用户在各平台的订单数、总充电量、总费用、单均费用和活跃天数</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">平台</th>
+                        <th scope="col">订单数</th>
+                        <th scope="col">总充电量(kWh)</th>
+                        <th scope="col">总费用(元)</th>
+                        <th scope="col">单均费用(元)</th>
+                        <th scope="col">活跃天数</th>
+                    </tr>
+                    </thead>
+                    <tbody id="user-detail-platforms-body"></tbody>
+                </table>
+            </div>
+            <p class="panel-footnote">活跃天数是该用户在各平台各自的统计，不跨平台相加。</p>
+            <div class="user-detail-actions">
+                <button type="button" class="primary-button" id="user-detail-view-btn">在明细表中查看该用户</button>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

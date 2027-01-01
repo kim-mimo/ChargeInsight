@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}时间规律分析 · 充电桩运营平台{% endblock %}
+{% block breadcrumb %}时间规律分析{% endblock %}
+{% block data_scope %}全周期 · 日期×时段{% endblock %}
+{% block data_source %}charger_ads.ads_time_pattern{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/time_pattern.css') }}">
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/time_pattern.js') }}" defer></script>
+{% endblock %}
+
+{% block subnav %}
+<nav class="subnav" id="module-subnav" aria-label="时间规律分析二级导航">
+    <div class="subnav-inner">
+        <div class="subnav-tabs">
+            <a class="subnav-link is-active" href="#time-overview" data-subnav-target="time-overview" aria-current="location">规律总览</a>
+            <a class="subnav-link" href="#heatmap-section" data-subnav-target="heatmap-section">24小时热力图</a>
+            <a class="subnav-link" href="#pattern-section" data-subnav-target="pattern-section">趋势与时段</a>
+            <a class="subnav-link" href="#records-section" data-subnav-target="records-section">时段明细</a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="time-page">
+    <div class="page-heading" id="time-overview">
+        <div>
+            <h1>时间规律分析</h1>
+            <p class="page-description">按日期、星期与小时观察订单时间分布，识别高峰时段、周内差异与周末样本规模。</p>
+        </div>
+        <div class="page-heading-meta">
+            <span class="heading-badge">时间规律</span>
+            <span class="heading-note" id="time-heading-note">正在加载...</span>
+        </div>
+    </div>
+
+    <div class="time-load-error" id="time-load-error" role="alert" hidden></div>
+
+    <section class="time-filter-panel" aria-label="时间规律筛选">
+        <div class="time-filter-row">
+            <label class="time-filter-field">
+                <span>开始日期</span>
+                <input type="date" id="time-start-date" disabled>
+            </label>
+            <span class="time-date-sep" aria-hidden="true">至</span>
+            <label class="time-filter-field">
+                <span>结束日期</span>
+                <input type="date" id="time-end-date" disabled>
+            </label>
+            <div class="time-filter-group">
+                <span class="time-filter-label">日期类型</span>
+                <div class="time-segmented" id="time-week-filter" role="group" aria-label="日期类型筛选">
+                    <button type="button" class="time-seg-btn is-active" data-week="" aria-pressed="true">全部日期</button>
+                    <button type="button" class="time-seg-btn" data-week="工作日" aria-pressed="false">工作日</button>
+                    <button type="button" class="time-seg-btn" data-week="周末" aria-pressed="false">周末</button>
+                </div>
+            </div>
+            <div class="time-filter-group">
+                <span class="time-filter-label">图表指标</span>
+                <div class="metric-switch" id="time-metric" role="group" aria-label="时间图表指标">
+                    <button type="button" class="metric-btn active" data-time-metric="order" aria-pressed="true">订单数</button>
+                    <button type="button" class="metric-btn" data-time-metric="kwh" aria-pressed="false">充电量</button>
+                    <button type="button" class="metric-btn" data-time-metric="fee" aria-pressed="false">费用</button>
+                </div>
+            </div>
+            <button type="button" class="time-reset-btn" id="time-reset" disabled>重置筛选</button>
+        </div>
+        <div class="time-scope-summary scope-meta-line" id="time-scope-summary" role="status" aria-live="polite">
+            <span id="time-scope-range">当前范围：正在加载...</span>
+            <span id="time-scope-scale">规模参考：--</span>
+        </div>
+    </section>
+
+    <section class="kpi-grid kpi-grid--six time-kpi-grid" aria-label="时间规律核心 KPI">
+        <article class="kpi-card" title="当前范围订单量最高的一小时">
+            <span class="kpi-label">峰值时段</span>
+            <div><strong class="kpi-value kpi-value--slot" id="kpi-peak-slot">--</strong></div>
+        </article>
+        <article class="kpi-card" title="峰值小时的订单量占当前范围总订单量比例">
+            <span class="kpi-label">峰值小时占比</span>
+            <div><strong class="kpi-value" id="kpi-peak-share">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+        <article class="kpi-card" title="订单量最高的四个小时合计占当前范围总订单量比例">
+            <span class="kpi-label">前4小时集中度</span>
+            <div><strong class="kpi-value" id="kpi-top4-share">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+        <article class="kpi-card" title="当前范围总订单数 ÷ 有订单的日期数">
+            <span class="kpi-label">活跃日日均订单</span>
+            <div><strong class="kpi-value" id="kpi-active-avg">--</strong><span class="kpi-unit">单/日</span></div>
+        </article>
+        <article class="kpi-card" title="当前范围内有小时记录的天数">
+            <span class="kpi-label">活跃天数</span>
+            <div><strong class="kpi-value" id="kpi-active-days">--</strong><span class="kpi-unit">天</span></div>
+        </article>
+        <article class="kpi-card" title="所选日期范围内周末订单占全部订单比例，不受日期类型筛选影响">
+            <span class="kpi-label">周末订单占比</span>
+            <div><strong class="kpi-value" id="kpi-weekend-share">--</strong><span class="kpi-unit">%</span></div>
+        </article>
+    </section>
+
+    <p class="time-metric-note">口径说明：上方 KPI 按当前日期范围与日期类型内的订单数字化计算；“周末订单占比”按所选日期范围内的全部日期计算，不受日期类型筛选影响。图表指标只影响热力图、趋势图和固定时段图；周末订单占比较低时样本量可能偏小，解读周末规律需谨慎。</p>
+
+    <section class="panel time-heatmap-panel" id="heatmap-section" aria-labelledby="heatmap-heading">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 id="heatmap-heading">24小时热力图</h2>
+                <p class="panel-subtitle" id="heatmap-subtitle">行表示工作日/周末，列表示 0–23 时；颜色表示当前图表指标，点击格子筛选下方明细。</p>
+            </div>
+            <div class="metric-switch" id="heatmap-mode" role="group" aria-label="热力图色阶模式">
+                <button type="button" class="metric-btn active" data-heatmap-mode="absolute" aria-pressed="true">全局绝对值</button>
+                <button type="button" class="metric-btn" data-heatmap-mode="row_share" aria-pressed="false">行内占比</button>
+            </div>
+        </div>
+        <div class="chart time-heatmap-chart" id="heatmap-chart" role="img" aria-label="工作日和周末的24小时订单热力图"></div>
+        <p class="panel-footnote">颜色越深表示所选指标越大；极浅格表示该小时无订单。切换“行内占比”可比较同一天日期类型内部的高峰分布；固定时段沿用 ADS 预计算口径。</p>
+    </section>
+
+    <section class="time-pattern-grid" id="pattern-section" aria-label="时间趋势与固定时段">
+        <article class="panel time-trend-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>趋势分析</h2>
+                    <p class="panel-subtitle" id="trend-subtitle">按月汇总；点击某个月数据点下钻至该月按日走势。</p>
+                </div>
+                <div class="metric-switch" id="trend-granularity" role="group" aria-label="趋势聚合粒度">
+                    <button type="button" class="metric-btn active" data-granularity="month" aria-pressed="true">月度趋势</button>
+                    <button type="button" class="metric-btn" data-granularity="weekday" aria-pressed="false">周内趋势</button>
+                    <button type="button" class="metric-btn" data-granularity="day" aria-pressed="false">日趋势</button>
+                </div>
+            </div>
+            <div class="chart time-trend-chart" id="trend-chart" role="img" aria-label="按月度、周内或日期聚合的充电指标趋势折线图"></div>
+            <p class="panel-footnote" id="trend-hint">月度趋势点击单月数据点可下钻到该月逐日；周内趋势点击数据点可筛选下方对应星期明细；日趋势点击数据点可将日期范围收窄到该日。</p>
+        </article>
+        <article class="panel time-period-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <h2>固定时段表现</h2>
+                    <p class="panel-subtitle">ADS 按时段预计算，点击柱条筛选下方属于该时段的明细。</p>
+                </div>
+                <span class="panel-hint">ADS 固定时段</span>
+            </div>
+            <div class="chart time-period-chart" id="period-chart" role="img" aria-label="凌晨低谷、早高峰、日间平峰、晚高峰、夜间时段的指标条形图"></div>
+            <p class="panel-footnote">固定时段取决于开始小时：0–5 凌晨低谷、6–8 早高峰、9–16 日间平峰、17–21 晚高峰、22–23 夜间。占比为各时段指标占当前范围合计的比例。</p>
+        </article>
+    </section>
+
+    <section class="panel table-panel time-records-panel" id="records-section" aria-labelledby="records-heading">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 id="records-heading">日×小时时段明细</h2>
+                <p class="panel-subtitle">每行代表某日期某一小时；点击表行或“查看”打开小时详情。热力图、固定时段图和周内趋势可按对应粒度联动筛选。</p>
+            </div>
+            <span class="panel-hint" id="time-result-count" role="status" aria-live="polite">正在加载...</span>
+        </div>
+
+        <div class="time-table-toolbar" role="group" aria-label="时间明细排序与分页设置">
+            <label class="time-filter-field time-select-field">
+                <span>排序</span>
+                <select id="time-sort" aria-label="时段明细排序">
+                    <option value="datetime_desc" selected>日期时间（新→旧）</option>
+                    <option value="datetime_asc">日期时间（旧→新）</option>
+                    <option value="orders_desc">订单数（高→低）</option>
+                    <option value="kwh_desc">充电量（高→低）</option>
+                    <option value="fee_desc">充电费用（高→低）</option>
+                </select>
+            </label>
+            <label class="time-filter-field time-select-field">
+                <span>每页</span>
+                <select id="time-page-size" aria-label="每页显示条数">
+                    <option value="10">10 条</option>
+                    <option value="20" selected>20 条</option>
+                    <option value="50">50 条</option>
+                </select>
+            </label>
+            <span class="time-table-hint">明细筛选仅作用于本表，不改变上方图表范围。</span>
+        </div>
+
+        <div class="time-active-filter" id="time-active-filter" aria-live="polite" hidden>
+            <span class="time-active-filter-label">当前明细筛选：<strong id="time-active-filter-label"></strong></span>
+            <button type="button" class="time-ghost-btn" id="time-clear-detail-filter">清除明细筛选</button>
+        </div>
+
+        <div class="table-wrap time-table-wrap" id="time-table-wrap" tabindex="0" role="region" aria-label="日×小时时段明细表，可使用方向键或 PageDown 滚动">
+            <table class="time-table">
+                <caption class="visually-hidden">日×小时时段明细：日期与星期、日期类型、小时、固定时段、订单数、充电量、充电费用、平均充电时长、单均电量与单均费用。</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">日期 / 星期</th>
+                        <th scope="col">日期类型</th>
+                        <th scope="col">小时</th>
+                        <th scope="col">固定时段</th>
+                        <th scope="col">订单数</th>
+                        <th scope="col">充电量(kWh)</th>
+                        <th scope="col">充电费用(元)</th>
+                        <th scope="col">平均时长(小时/单)</th>
+                        <th scope="col">单均电量(kWh/单)</th>
+                        <th scope="col">单均费用(元/单)</th>
+                        <th scope="col">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="time-table-body">
+                    <tr>
+                        <td colspan="11" class="table-status">正在加载时段明细...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="time-table-footer">
+            <span class="time-table-meta" id="time-table-meta">正在加载...</span>
+            <nav class="time-pagination" id="time-pagination" aria-label="时段明细分页">
+                <button type="button" id="time-prev-page" disabled>上一页</button>
+                <div class="time-pagination-pages" id="time-pagination-pages"></div>
+                <button type="button" id="time-next-page" disabled>下一页</button>
+            </nav>
+        </div>
+    </section>
+
+    <span class="visually-hidden" id="time-live-status" role="status" aria-live="polite"></span>
+</div>
+
+<div class="time-drawer-backdrop" id="time-drawer-backdrop" hidden></div>
+<aside class="time-drawer" id="time-drawer" role="dialog" aria-modal="true" aria-labelledby="time-drawer-title" aria-describedby="time-drawer-subtitle" tabindex="-1" hidden>
+    <div class="time-drawer-header">
+        <div>
+            <span class="detail-kicker">小时详情</span>
+            <h2 id="time-drawer-title">小时详情</h2>
+            <p class="panel-subtitle" id="time-drawer-subtitle"></p>
+        </div>
+        <button type="button" class="drawer-close-btn time-drawer-close-btn" id="time-drawer-close" aria-label="关闭小时详情">
+            <span aria-hidden="true">×</span>
+        </button>
+    </div>
+    <div class="time-drawer-body" id="time-drawer-body"></div>
+</aside>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}站点资源分布分析 · 充电桩运营平台{% endblock %}
+{% block breadcrumb %}站点资源分布分析{% endblock %}
+{% block data_scope %}全周期快照 · 郑州市{% endblock %}
+{% block data_source %}charger_ads.ads_station_resource{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/station_resource.css') }}">
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/station_resource.js') }}" defer></script>
+{% endblock %}
+
+{% block subnav %}
+<nav class="subnav" id="resource-subnav" aria-label="站点资源分布分析视图">
+    <div class="subnav-inner">
+        <div class="subnav-tabs">
+            <a class="subnav-link is-active" href="#resource-overview" data-resource-view="structure" data-resource-target="resource-overview" aria-current="location">资源总览</a>
+            <a class="subnav-link" href="#resource-region-section" data-resource-view="structure" data-resource-target="resource-region-section">区域对比</a>
+            <a class="subnav-link" href="#resource-type-section" data-resource-view="structure" data-resource-target="resource-type-section">设施构成</a>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="resource-page">
+    <div class="page-heading" id="resource-overview">
+        <div>
+            <h1>站点资源分布分析</h1>
+            <p class="page-description">从行政区与设施类型两个维度观察站点、设备和地址资源的空间分布与结构差异。</p>
+        </div>
+        <div class="page-heading-meta">
+            <span class="heading-badge">站点资源</span>
+            <span class="heading-note" id="resource-heading-note">正在加载资源快照...</span>
+        </div>
+    </div>
+
+    <div class="resource-load-error" id="resource-load-error" role="alert" hidden></div>
+
+    <section class="resource-filter-panel" aria-label="资源筛选">
+        <div class="resource-filter-row">
+            <label class="resource-filter-field" for="resource-district-filter">
+                <span>行政区</span>
+                <select id="resource-district-filter" disabled>
+                    <option value="">全部行政区</option>
+                </select>
+            </label>
+            <div class="resource-filter-field">
+                <span>设施类型</span>
+                <div class="resource-segmented" id="resource-facility-filter" role="group" aria-label="设施类型筛选">
+                    <button type="button" class="resource-seg-btn is-active" data-facility-filter="" aria-pressed="true">全部</button>
+                    <button type="button" class="resource-seg-btn" data-facility-filter="1" aria-pressed="false">交流电</button>
+                    <button type="button" class="resource-seg-btn" data-facility-filter="2" aria-pressed="false">直流电</button>
+                    <button type="button" class="resource-seg-btn" data-facility-filter="3" aria-pressed="false">交直流一体</button>
+                    <button type="button" class="resource-seg-btn" data-facility-filter="4" aria-pressed="false">其他类</button>
+                </div>
+            </div>
+            <button type="button" class="resource-reset-btn" id="resource-reset-btn" disabled>重置筛选</button>
+        </div>
+        <div class="resource-scope-summary">
+            <span>当前范围：<strong id="resource-scope-range">正在加载...</strong></span>
+            <span>规模：<strong id="resource-scope-scale">--</strong></span>
+        </div>
+    </section>
+
+    <div class="resource-view" id="resource-structure-view">
+        <section class="kpi-grid kpi-grid--six" aria-label="站点资源关键指标">
+            <article class="kpi-card">
+                <span class="kpi-label">站点总数</span>
+                <div><strong class="kpi-value" id="resource-kpi-stations">--</strong><span class="kpi-unit">个</span></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">设备总数</span>
+                <div><strong class="kpi-value" id="resource-kpi-devices">--</strong><span class="kpi-unit">台</span></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">单站平均设备</span>
+                <div><strong class="kpi-value" id="resource-kpi-avg-devices">--</strong><span class="kpi-unit">台/站</span></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">覆盖行政区</span>
+                <div><strong class="kpi-value" id="resource-kpi-districts">--</strong><span class="kpi-unit">个</span></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">覆盖地址</span>
+                <div><strong class="kpi-value" id="resource-kpi-locations">--</strong><span class="kpi-unit">个</span></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-label">设备最多区域</span>
+                <div><strong class="kpi-value resource-kpi-name" id="resource-kpi-top-district">--</strong></div>
+            </article>
+        </section>
+
+        <div class="resource-chart-grid" id="resource-region-section">
+            <article class="panel resource-chart-panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>行政区资源对比</h2>
+                        <p class="panel-subtitle">按所选设施类型汇总各行政区；点击柱条筛选全页，已选行政区在图中高亮。</p>
+                    </div>
+                    <div class="metric-switch" id="resource-district-metric" role="group" aria-label="行政区对比指标">
+                        <button type="button" class="metric-btn active" data-district-metric="station_cnt" aria-pressed="true">站点数</button>
+                        <button type="button" class="metric-btn" data-district-metric="device_total" aria-pressed="false">设备数</button>
+                    </div>
+                </div>
+                <div class="chart resource-chart resource-chart--bar" id="resource-district-chart" role="img" aria-label="行政区站点与设备资源横向条形图"></div>
+            </article>
+
+            <article class="panel resource-chart-panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>设施类型构成</h2>
+                        <p class="panel-subtitle">按所选行政区汇总各类设施；点击扇区筛选全页，已选类型高亮显示。</p>
+                    </div>
+                    <div class="metric-switch" id="resource-type-metric" role="group" aria-label="设施类型构成指标">
+                        <button type="button" class="metric-btn active" data-type-metric="station_cnt" aria-pressed="true">站点数</button>
+                        <button type="button" class="metric-btn" data-type-metric="device_total" aria-pressed="false">设备数</button>
+                    </div>
+                </div>
+                <div class="chart resource-chart resource-chart--donut" id="resource-type-chart" role="img" aria-label="设施类型构成环形图"></div>
+            </article>
+        </div>
+
+        <section class="panel resource-matrix-panel" id="resource-type-section" aria-labelledby="resource-matrix-title">
+            <div class="panel-header">
+                <div>
+                    <h2 id="resource-matrix-title">区域 × 设施类型资源结构</h2>
+                    <p class="panel-subtitle">每行一个行政区、每段一种设施类型；点击色块同时筛选行政区与设施类型，已选项高亮。设备占比按各行政区设备总数计算。</p>
+                </div>
+                <div class="metric-switch" id="resource-matrix-metric" role="group" aria-label="资源结构指标">
+                    <button type="button" class="metric-btn active" data-matrix-metric="station_cnt" aria-pressed="true">站点数</button>
+                    <button type="button" class="metric-btn" data-matrix-metric="device_total" aria-pressed="false">设备数</button>
+                    <button type="button" class="metric-btn" data-matrix-metric="device_share" aria-pressed="false">设备占比</button>
+                </div>
+            </div>
+            <div class="chart resource-chart resource-chart--matrix" id="resource-matrix-chart" role="img" aria-label="各行政区设施类型资源结构堆叠条形图"></div>
+        </section>
+
+        <p class="resource-metric-note"><strong>口径说明：</strong>区域与设施类型汇总来自 <code>ads_station_resource</code> 的全周期静态快照，不代表实时设备状态；单站平均设备数 = 设备总数 ÷ 站点总数。顶部筛选联动 KPI、设施构成、区域对比高亮与结构图。</p>
+    </div>
+</div>
+{% endblock %}
