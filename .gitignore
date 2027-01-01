@@ -1,0 +1,35 @@
+# Python / 虚拟环境 / 缓存
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# 本地环境变量与 IDE 配置
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+*.code-workspace
+
+# 日志、压缩包和 Spark/Hive 本地临时目录
+*.log
+*.zip
+*.tar.gz
+spark-warehouse/
+metastore_db/
+derby.log
+
+# 本地原始数据（匿名样例可放在 data/sample/）
+data/raw/
+data/*.csv
+*.tmp
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
