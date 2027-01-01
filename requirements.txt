@@ -1,4 +1,4 @@
-# ChargeInsight Web 后端依赖（Python 3.11 环境验证）
-# PySpark / Hive / Hadoop 依赖在虚拟机大数据环境中单独准备，不通过本文件安装。
+# ChargeInsight Web backend dependencies (Python 3.11)
+# PySpark, Hive and Hadoop dependencies are managed separately in the VM environment.
 Flask>=3.0
 PyMySQL>=1.1
